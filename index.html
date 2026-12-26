@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PromptVeil — Reversible Privacy Shield for AI Chats</title>
+  <meta name="description" content="Mask personal data, client names, IDs, and API keys before pasting into ChatGPT, Gemini, or Claude—then restore the AI's reply in one click. 100% offline." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>PromptVeil</h1>
+        <p>Mask sensitive data before pasting into any AI—then restore your real details in the AI's reply.</p>
+      </div>
+      <div class="header-actions">
+        <span class="badge"><span class="dot"></span>100% Offline · No Server</span>
+        <button class="btn" id="loadDemoBtn">Try Demo</button>
+        <button class="btn secondary" id="clearAllBtn">Clear</button>
+      </div>
+    </header>
+
+    <section class="controls" aria-label="Privacy Detection Settings">
+      <div class="toggles">
+        <label class="toggle-pill"><input type="checkbox" id="optEmails" checked /> Emails</label>
+        <label class="toggle-pill"><input type="checkbox" id="optPhones" checked /> Phone Numbers</label>
+        <label class="toggle-pill"><input type="checkbox" id="optCards" checked /> Credit/Debit Cards</label>
+        <label class="toggle-pill"><input type="checkbox" id="optGovIds" checked /> SSN / PAN / 12-Digit IDs</label>
+        <label class="toggle-pill"><input type="checkbox" id="optSecrets" checked /> API Keys & Tokens</label>
+        <label class="toggle-pill"><input type="checkbox" id="optIps" checked /> IP Addresses</label>
+        <label class="toggle-pill"><input type="checkbox" id="optAmounts" /> Currency Amounts</label>
+      </div>
+      <div class="custom-row">
+        <label for="customTerms">Custom private words to mask (names, companies, project codes — separated by commas)</label>
+        <input type="text" id="customTerms" placeholder="e.g., Priya Nair, Acme Corp, Project Orion" />
+      </div>
+    </section>
+
+    <section class="step-card">
+      <div class="step-head">
+        <div class="step-title">
+          <span class="step-num">1</span>
+          <h2>Sanitize Before Sending to AI</h2>
+        </div>
+        <button class="btn" id="copySafeBtn">Copy Safe Prompt</button>
+      </div>
+
+      <div class="two-col">
+        <div class="pane">
+          <label for="rawInput">Original Text (stays on your device)</label>
+          <textarea id="rawInput" placeholder="Paste an email, resume, contract, invoice, or code snippet here..."></textarea>
+        </div>
+        <div class="pane">
+          <label for="safeOutput">Safe Prompt (ready to paste into ChatGPT / Gemini / Claude)</label>
+          <textarea id="safeOutput" readonly placeholder="Masked text will appear here automatically..."></textarea>
+        </div>
+      </div>
+
+      <div class="chips" id="summaryChips"></div>
+    </section>
+
+    <section class="step-card">
+      <div class="step-head">
+        <div class="step-title">
+          <span class="step-num">2</span>
+          <h2>Restore Real Details in the AI's Reply</h2>
+        </div>
+        <button class="btn" id="copyRestoredBtn">Copy Final Text</button>
+      </div>
+
+      <div class="two-col">
+        <div class="pane">
+          <label for="aiInput">Paste AI Response (containing [[EMAIL_1]], [[CUSTOM_1]], etc.)</label>
+          <textarea id="aiInput" placeholder="Paste the AI's response here to swap your real names, emails, and numbers back in..."></textarea>
+        </div>
+        <div class="pane">
+          <label for="restoredOutput">Final Restored Output (ready to send)</label>
+          <textarea id="restoredOutput" readonly placeholder="Your restored text will appear here automatically..."></textarea>
+        </div>
+      </div>
+    </section>
+
+    <section class="step-card">
+      <div class="step-head">
+        <div class="step-title">
+          <h2>Local Token Vault (Memory Only)</h2>
+        </div>
+        <button class="btn secondary" id="revealVaultBtn">Reveal Real Values</button>
+      </div>
+      <p class="muted" id="vaultEmpty">Nothing masked yet. Paste text above or click <strong>Try Demo</strong> to see how PromptVeil works.</p>
+      <table class="vault-table">
+        <thead>
+          <tr>
+            <th>Placeholder Sent to AI</th>
+            <th>Original Value (Kept Local)</th>
+          </tr>
+        </thead>
+        <tbody id="vaultBody"></tbody>
+      </table>
+    </section>
+
+    <footer>
+      PromptVeil runs strictly inside your browser tab. Refreshing the page wipes the token vault completely.
+    </footer>
+  </div>
+
+  <script src="src/engine.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>
