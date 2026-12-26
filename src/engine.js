@@ -57,7 +57,6 @@
   function isLikelyPhone(raw) {
     const digits = raw.replace(/\D/g, "");
     if (digits.length < 10 || digits.length > 15) return false;
-    // Avoid matching ISO dates like 2026-12-26 or repeated single digits
     if (/^\d{4}[-/.]\d{2}[-/.]\d{2}$/.test(raw.trim())) return false;
     if (/^(\d)\1+$/.test(digits)) return false;
     return true;
@@ -87,7 +86,6 @@
   }
 
   function resolveSpans(candidates) {
-    // Prefer higher-priority categories, then longer matches, then earlier positions
     const sorted = candidates.slice().sort((a, b) => {
       if (a.priority !== b.priority) return a.priority - b.priority;
       const lenDiff = b.end - b.start - (a.end - a.start);
@@ -118,7 +116,20 @@
 
     const candidates = [];
 
-    // 1. Custom names, brands, or confidential keywords (highest priority)
+    // 1. API Keys, Bearer Tokens & Secrets
+    if (opts.secrets) {
+      const secretRegex =
+        /\b(?:sk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|Bearer\s+[A-Za-z0-9._-]{20,})\b/g;
+      candidates.push(...collectMatches(text, secretRegex, "SECRET", 1));
+    }
+
+    // 2. Email addresses (before custom terms so names inside emails aren't split)
+    if (opts.emails) {
+      const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+      candidates.push(...collectMatches(text, emailRegex, "EMAIL", 2));
+    }
+
+    // 3. Custom names, brands, or confidential keywords
     const customList = Array.isArray(opts.customTerms)
       ? opts.customTerms
       : String(opts.customTerms || "")
@@ -132,20 +143,7 @@
     for (const term of uniqueCustom) {
       if (term.length < 2) continue;
       const re = new RegExp(`(?<![\\w])${escapeRegExp(term)}(?![\\w])`, "gi");
-      candidates.push(...collectMatches(text, re, "CUSTOM", 1));
-    }
-
-    // 2. API Keys, Bearer Tokens & Secrets
-    if (opts.secrets) {
-      const secretRegex =
-        /\b(?:sk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|Bearer\s+[A-Za-z0-9._-]{20,})\b/g;
-      candidates.push(...collectMatches(text, secretRegex, "SECRET", 2));
-    }
-
-    // 3. Email addresses
-    if (opts.emails) {
-      const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
-      candidates.push(...collectMatches(text, emailRegex, "EMAIL", 3));
+      candidates.push(...collectMatches(text, re, "CUSTOM", 3));
     }
 
     // 4. Payment cards (verified via Luhn algorithm)
@@ -156,10 +154,10 @@
       );
     }
 
-    // 5. Government / Tax IDs (US SSN, India PAN, 12-digit spaced IDs like Aadhaar)
+    // 5. Government / Tax IDs (US SSN, India PAN, standalone 12-digit spaced IDs)
     if (opts.govIds) {
       const govIdRegex =
-        /\b(?:\d{3}-\d{2}-\d{4}|[A-Z]{5}\d{4}[A-Z]|\d{4}[\s-]\d{4}[\s-]\d{4})\b/g;
+        /\b(?:\d{3}-\d{2}-\d{4}|[A-Z]{5}\d{4}[A-Z])\b|(?<!\d[\s-])\b\d{4}[\s-]\d{4}[\s-]\d{4}\b(?![\s-]\d)/g;
       candidates.push(...collectMatches(text, govIdRegex, "ID", 5));
     }
 
